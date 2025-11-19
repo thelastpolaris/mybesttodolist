@@ -1,7 +1,8 @@
 
 import React from 'react';
-import { Trash2, Check, GripVertical, Square, CheckSquare, AlignLeft, ListChecks } from 'lucide-react';
+import { Trash2, Check, GripVertical, Square, CheckSquare, AlignLeft, ListChecks, Timer } from 'lucide-react';
 import { Todo, Tag, TAG_COLORS } from '../types';
+import { formatDuration } from '../services/todoService';
 
 interface TodoItemProps {
   todo: Todo;
@@ -44,6 +45,7 @@ export const TodoItem: React.FC<TodoItemProps> = ({
   const hasSubtasks = todo.subtasks && todo.subtasks.length > 0;
   const completedSubtasks = todo.subtasks?.filter(s => s.isCompleted).length || 0;
   const totalSubtasks = todo.subtasks?.length || 0;
+  const durationString = formatDuration(todo.duration);
 
   return (
     <div 
@@ -108,6 +110,13 @@ export const TodoItem: React.FC<TodoItemProps> = ({
                 <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md uppercase tracking-wide flex-shrink-0 ${tagStyle}`}>
                   {tag.name}
                 </span>
+              )}
+              
+              {durationString && !todo.isCompleted && (
+                 <div className="flex items-center gap-1 text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md" title="Планируемое время">
+                   <Timer className="w-3 h-3" />
+                   <span>{durationString}</span>
+                 </div>
               )}
               
               {hasDescription && (

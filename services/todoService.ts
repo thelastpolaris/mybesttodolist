@@ -11,6 +11,17 @@ export const getCurrentDayId = (): DayId => {
   return map[dayIndex];
 };
 
+// Форматирование минут в строку "1ч 30м"
+export const formatDuration = (minutes: number | undefined): string => {
+  if (!minutes || minutes <= 0) return '';
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  
+  if (h > 0 && m > 0) return `${h}ч ${m}м`;
+  if (h > 0) return `${h}ч`;
+  return `${m}м`;
+};
+
 // Дефолтные теги
 const DEFAULT_TAGS: Tag[] = [
   { id: 'work', name: 'Работа', color: 'blue' },
@@ -33,7 +44,8 @@ export const TodoService = {
         ...todo,
         dayId: todo.dayId || currentDay,
         description: todo.description || '',
-        subtasks: todo.subtasks || []
+        subtasks: todo.subtasks || [],
+        duration: todo.duration || 0
       })) as Todo[];
 
       return safeData;
@@ -51,7 +63,7 @@ export const TodoService = {
     }
   },
 
-  createTodo: (text: string, dayId: DayId, timeOfDay?: TimeOfDay, tagId?: string): Todo => {
+  createTodo: (text: string, dayId: DayId, timeOfDay?: TimeOfDay, tagId?: string, duration?: number): Todo => {
     return {
       id: crypto.randomUUID(),
       text,
@@ -60,6 +72,7 @@ export const TodoService = {
       dayId,
       timeOfDay,
       tagId,
+      duration: duration || 0,
       description: '',
       subtasks: []
     };

@@ -23,6 +23,7 @@ export interface Todo {
   dayId: DayId;
   timeOfDay?: TimeOfDay;
   tagId?: string; // ID тега
+  duration?: number; // Длительность в минутах
   description?: string;
   subtasks?: Subtask[];
 }

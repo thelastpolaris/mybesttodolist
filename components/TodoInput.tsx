@@ -1,10 +1,11 @@
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Plus, Sunrise, Sun, Moon, Tag as TagIcon, X, Check, Trash2, Archive } from 'lucide-react';
+import { Plus, Sunrise, Sun, Moon, Tag as TagIcon, X, Check, Trash2, Archive, Timer } from 'lucide-react';
 import { DayId, WEEK_DAYS, TimeOfDay, Tag, TAG_COLORS, BACKLOG_CONFIG } from '../types';
+import { formatDuration } from '../services/todoService';
 
 interface TodoInputProps {
-  onAdd: (text: string, dayId: DayId, timeOfDay?: TimeOfDay, tagId?: string) => void;
+  onAdd: (text: string, dayId: DayId, timeOfDay?: TimeOfDay, tagId?: string, duration?: number) => void;
   selectedDay: DayId;
   onSelectDay: (day: DayId) => void;
   tags: Tag[];
@@ -16,18 +17,26 @@ export const TodoInput: React.FC<TodoInputProps> = ({ onAdd, selectedDay, onSele
   const [text, setText] = useState('');
   const [selectedTime, setSelectedTime] = useState<TimeOfDay | undefined>(undefined);
   const [selectedTagId, setSelectedTagId] = useState<string | undefined>(undefined);
+  const [selectedDuration, setSelectedDuration] = useState<number>(0);
   
   // Tag Dropdown State
   const [isTagMenuOpen, setIsTagMenuOpen] = useState(false);
+  const [isDurationMenuOpen, setIsDurationMenuOpen] = useState(false);
+  
   const [newTagName, setNewTagName] = useState('');
   const [newTagColor, setNewTagColor] = useState(TAG_COLORS[0].name);
+  
   const tagMenuRef = useRef<HTMLDivElement>(null);
+  const durationMenuRef = useRef<HTMLDivElement>(null);
 
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (tagMenuRef.current && !tagMenuRef.current.contains(event.target as Node)) {
         setIsTagMenuOpen(false);
+      }
+      if (durationMenuRef.current && !durationMenuRef.current.contains(event.target as Node)) {
+        setIsDurationMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -37,8 +46,9 @@ export const TodoInput: React.FC<TodoInputProps> = ({ onAdd, selectedDay, onSele
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (text.trim()) {
-      onAdd(text.trim(), selectedDay, selectedTime, selectedTagId);
+      onAdd(text.trim(), selectedDay, selectedTime, selectedTagId, selectedDuration > 0 ? selectedDuration : undefined);
       setText('');
+      setSelectedDuration(0);
       // Сбрасываем тег после добавления, или можно оставлять
       // setSelectedTagId(undefined); 
     }
@@ -48,13 +58,12 @@ export const TodoInput: React.FC<TodoInputProps> = ({ onAdd, selectedDay, onSele
     if (newTagName.trim()) {
       onCreateTag(newTagName.trim(), newTagColor);
       setNewTagName('');
-      // Можно автоматически выбрать созданный тег, но пока просто очистим
     }
   };
 
   const getTagColorClass = (colorName: string) => {
      const c = TAG_COLORS.find(tc => tc.name === colorName);
-     return c ? c.hex.split(' ')[0] : 'bg-slate-200'; // return just bg class for dots
+     return c ? c.hex.split(' ')[0] : 'bg-slate-200'; 
   };
   
   const getFullTagStyle = (colorName: string) => {
@@ -65,6 +74,15 @@ export const TodoInput: React.FC<TodoInputProps> = ({ onAdd, selectedDay, onSele
     { id: 'morning', label: 'Утро', icon: Sunrise, color: 'text-amber-500' },
     { id: 'afternoon', label: 'День', icon: Sun, color: 'text-sky-500' },
     { id: 'evening', label: 'Вечер', icon: Moon, color: 'text-indigo-500' },
+  ];
+
+  const durationOptions = [
+    { val: 15, label: '15м' },
+    { val: 30, label: '30м' },
+    { val: 45, label: '45м' },
+    { val: 60, label: '1ч' },
+    { val: 90, label: '1.5ч' },
+    { val: 120, label: '2ч' },
   ];
 
   const selectedTag = tags.find(t => t.id === selectedTagId);
@@ -136,29 +154,83 @@ export const TodoInput: React.FC<TodoInputProps> = ({ onAdd, selectedDay, onSele
           {/* Controls Row */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             
-            {/* Time Selector */}
-            <div className="flex gap-2 items-center overflow-x-auto scrollbar-hide">
-              {timeOptions.map((option) => {
-                const isSelected = selectedTime === option.id;
-                const Icon = option.icon;
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    onClick={() => setSelectedTime(isSelected ? undefined : option.id)}
-                    className={`
-                      flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border flex-shrink-0
-                      ${isSelected 
-                        ? `bg-white border-${option.color.split('-')[1]}-200 ring-1 ring-${option.color.split('-')[1]}-400 ${option.color}`
+            <div className="flex items-center gap-2">
+              {/* Time Selector */}
+              <div className="flex gap-2 items-center overflow-x-auto scrollbar-hide">
+                {timeOptions.map((option) => {
+                  const isSelected = selectedTime === option.id;
+                  const Icon = option.icon;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      onClick={() => setSelectedTime(isSelected ? undefined : option.id)}
+                      className={`
+                        flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border flex-shrink-0
+                        ${isSelected 
+                          ? `bg-white border-${option.color.split('-')[1]}-200 ring-1 ring-${option.color.split('-')[1]}-400 ${option.color}`
+                          : 'bg-slate-50 border-transparent text-slate-400 hover:bg-slate-100'
+                        }
+                      `}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Duration Selector */}
+              <div className="relative" ref={durationMenuRef}>
+                 <button
+                   type="button"
+                   onClick={() => setIsDurationMenuOpen(!isDurationMenuOpen)}
+                   className={`
+                      flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border
+                      ${selectedDuration > 0
+                        ? 'bg-indigo-50 border-indigo-200 text-indigo-600 ring-1 ring-indigo-200'
                         : 'bg-slate-50 border-transparent text-slate-400 hover:bg-slate-100'
                       }
-                    `}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
-                    {option.label}
-                  </button>
-                );
-              })}
+                   `}
+                 >
+                    <Timer className="w-3.5 h-3.5" />
+                    {selectedDuration > 0 ? formatDuration(selectedDuration) : 'Время'}
+                    {selectedDuration > 0 && (
+                      <span 
+                        onClick={(e) => { e.stopPropagation(); setSelectedDuration(0); }}
+                        className="ml-1 hover:text-red-500"
+                      >
+                        <X className="w-3 h-3" />
+                      </span>
+                    )}
+                 </button>
+
+                 {isDurationMenuOpen && (
+                    <div className="absolute left-0 top-full mt-2 w-40 bg-white rounded-xl shadow-xl border border-slate-100 z-50 p-2 animate-in fade-in zoom-in-95 duration-100">
+                       <div className="grid grid-cols-2 gap-1">
+                          {durationOptions.map(opt => (
+                             <button
+                               key={opt.val}
+                               type="button"
+                               onClick={() => { setSelectedDuration(opt.val); setIsDurationMenuOpen(false); }}
+                               className={`text-xs font-medium py-1.5 rounded hover:bg-slate-50 text-slate-600 ${selectedDuration === opt.val ? 'bg-indigo-50 text-indigo-600' : ''}`}
+                             >
+                               {opt.label}
+                             </button>
+                          ))}
+                       </div>
+                       <div className="mt-2 border-t border-slate-100 pt-2 px-1">
+                          <input 
+                            type="number" 
+                            placeholder="Мин..."
+                            min="1"
+                            className="w-full text-xs px-2 py-1 border border-slate-200 rounded focus:outline-none focus:border-indigo-500"
+                            onChange={(e) => setSelectedDuration(parseInt(e.target.value) || 0)}
+                          />
+                       </div>
+                    </div>
+                 )}
+              </div>
             </div>
 
             <div className="w-px h-6 bg-slate-200 hidden sm:block"></div>

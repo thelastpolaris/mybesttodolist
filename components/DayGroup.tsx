@@ -2,7 +2,8 @@
 import React, { useState } from 'react';
 import { DayConfig, Todo, DayId, Tag } from '../types';
 import { TodoItem } from './TodoItem';
-import { ArrowRightFromLine, Sunrise, Sun, Moon, Layers, Archive, Maximize2 } from 'lucide-react';
+import { ArrowRightFromLine, Sunrise, Sun, Moon, Layers, Archive, Maximize2, Clock } from 'lucide-react';
+import { formatDuration } from '../services/todoService';
 
 interface DayGroupProps {
   dayConfig: DayConfig;
@@ -39,7 +40,12 @@ export const DayGroup: React.FC<DayGroupProps> = ({
 
   const isBacklog = dayConfig.id === 'backlog';
   const isWeekend = dayConfig.id === 'sat' || dayConfig.id === 'sun';
-  const activeTodosCount = todos.filter(t => !t.isCompleted).length;
+  const activeTodos = todos.filter(t => !t.isCompleted);
+  const activeTodosCount = activeTodos.length;
+
+  // Calculate Total Duration for active todos
+  const totalDurationMins = activeTodos.reduce((acc, todo) => acc + (todo.duration || 0), 0);
+  const totalDurationString = formatDuration(totalDurationMins);
 
   // --- DRAG AND DROP HANDLERS ---
 
@@ -83,7 +89,6 @@ export const DayGroup: React.FC<DayGroupProps> = ({
   // --- GROUPING LOGIC ---
 
   const completedTodos = todos.filter(t => t.isCompleted).sort((a, b) => b.createdAt - a.createdAt);
-  const activeTodos = todos.filter(t => !t.isCompleted);
 
   // Группируем активные задачи
   const groupedTodos: Record<string, Todo[]> = {
@@ -110,7 +115,6 @@ export const DayGroup: React.FC<DayGroupProps> = ({
   } else if (isToday) {
     stateClasses = "bg-white ring-2 ring-indigo-500 shadow-lg z-10 border-transparent";
   } else if (isBacklog) {
-    // Бэклог теперь выглядит как обычная карточка, но с пунктиром
     stateClasses = "bg-slate-50/50 border-2 border-dashed border-slate-300/60 hover:border-slate-400 hover:bg-slate-100/80";
   } else if (isWeekend) {
     stateClasses = "bg-orange-50/50 border-orange-100/50 hover:border-orange-200 hover:bg-orange-50 hover:shadow-md";
@@ -126,7 +130,6 @@ export const DayGroup: React.FC<DayGroupProps> = ({
         ? 'text-orange-700' 
         : 'text-slate-700';
 
-  // Unified height handling. Backlog is now same size as others unless focused.
   const scrollContainerClasses = `flex-1 flex flex-col gap-2 overflow-y-auto pr-1 -mr-1 scrollbar-hide ${
     isFocused 
       ? 'min-h-[400px]' 
@@ -142,19 +145,28 @@ export const DayGroup: React.FC<DayGroupProps> = ({
     >
       {/* Header */}
       <div className={`flex items-center justify-between ${isBacklog ? 'mb-3' : 'mb-3 pb-3 border-b border-slate-200/60'}`}>
-        <div className="flex items-baseline gap-2">
-           {isBacklog && <Archive className="w-4 h-4 text-slate-400" />}
-          <h3 className={`font-bold ${isBacklog ? 'text-sm uppercase tracking-wider' : 'text-2xl md:text-lg'} ${titleColorClass}`}>
-            {dayConfig.full}
-          </h3>
-          {isToday && (
-            <span className="text-[10px] uppercase tracking-wider font-bold bg-indigo-100 text-indigo-600 px-2 py-0.5 rounded-full">
-              Сегодня
-            </span>
+        <div className="flex flex-col">
+          <div className="flex items-baseline gap-2">
+            {isBacklog && <Archive className="w-4 h-4 text-slate-400" />}
+            <h3 className={`font-bold ${isBacklog ? 'text-sm uppercase tracking-wider' : 'text-2xl md:text-lg'} ${titleColorClass}`}>
+              {dayConfig.full}
+            </h3>
+            {isToday && (
+              <span className="text-[10px] uppercase tracking-wider font-bold bg-indigo-100 text-indigo-600 px-2 py-0.5 rounded-full">
+                Сегодня
+              </span>
+            )}
+          </div>
+          {/* Total Duration Display */}
+          {totalDurationMins > 0 && (
+             <div className="flex items-center gap-1 mt-1">
+                <Clock className="w-3 h-3 text-slate-400" />
+                <span className="text-xs font-medium text-slate-500">{totalDurationString}</span>
+             </div>
           )}
         </div>
         
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 self-start">
           {/* Focus Button */}
           {!isFocused && onEnterFocus && (
             <button 

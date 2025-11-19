@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { X, Calendar, Clock, Tag as TagIcon, Trash2, CheckSquare, Square, Plus, AlignLeft } from 'lucide-react';
+import { X, Calendar, Clock, Tag as TagIcon, Trash2, CheckSquare, Square, Plus, AlignLeft, Timer } from 'lucide-react';
 import { Todo, Tag, WEEK_DAYS, TimeOfDay, TAG_COLORS, Subtask } from '../types';
 
 interface TodoDetailModalProps {
@@ -24,6 +24,7 @@ export const TodoDetailModal: React.FC<TodoDetailModalProps> = ({
   const [dayId, setDayId] = useState(todo.dayId);
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay | undefined>(todo.timeOfDay);
   const [tagId, setTagId] = useState<string | undefined>(todo.tagId);
+  const [duration, setDuration] = useState<number>(todo.duration || 0);
   const [description, setDescription] = useState(todo.description || '');
   const [subtasks, setSubtasks] = useState<Subtask[]>(todo.subtasks || []);
   const [newSubtaskText, setNewSubtaskText] = useState('');
@@ -35,6 +36,7 @@ export const TodoDetailModal: React.FC<TodoDetailModalProps> = ({
       setDayId(todo.dayId);
       setTimeOfDay(todo.timeOfDay);
       setTagId(todo.tagId);
+      setDuration(todo.duration || 0);
       setDescription(todo.description || '');
       setSubtasks(todo.subtasks || []);
     }
@@ -49,6 +51,7 @@ export const TodoDetailModal: React.FC<TodoDetailModalProps> = ({
       dayId,
       timeOfDay,
       tagId,
+      duration,
       description,
       subtasks
     });
@@ -121,7 +124,7 @@ export const TodoDetailModal: React.FC<TodoDetailModalProps> = ({
         <div className="flex-1 overflow-y-auto p-6">
           
           {/* Controls Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
             {/* Day Selector */}
             <div className="space-y-1.5">
               <label className="flex items-center gap-2 text-xs font-semibold text-slate-500">
@@ -143,7 +146,7 @@ export const TodoDetailModal: React.FC<TodoDetailModalProps> = ({
             <div className="space-y-1.5">
                <label className="flex items-center gap-2 text-xs font-semibold text-slate-500">
                 <Clock className="w-3.5 h-3.5" />
-                Время
+                Время суток
               </label>
               <div className="flex bg-slate-50 p-1 rounded-lg border border-slate-200">
                 {[
@@ -160,6 +163,38 @@ export const TodoDetailModal: React.FC<TodoDetailModalProps> = ({
                     {opt.label}
                   </button>
                 ))}
+              </div>
+            </div>
+
+            {/* Duration Input */}
+            <div className="space-y-1.5">
+              <label className="flex items-center gap-2 text-xs font-semibold text-slate-500">
+                <Timer className="w-3.5 h-3.5" />
+                Длительность (мин)
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="number"
+                  min="0"
+                  step="5"
+                  value={duration || ''}
+                  onChange={(e) => setDuration(parseInt(e.target.value) || 0)}
+                  placeholder="Например: 30"
+                  className="flex-1 p-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-700 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                />
+                {/* Quick buttons */}
+                <div className="flex gap-1">
+                  {[15, 30, 60].map(min => (
+                    <button
+                      key={min}
+                      type="button"
+                      onClick={() => setDuration(min)}
+                      className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-500 text-xs rounded-md font-medium"
+                    >
+                      {min}м
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
